@@ -273,7 +273,7 @@
       color: #202124;
       border: none;
       border-radius: 999px;
-      padding: 9px 16px;
+      padding: 10px 16px;
       font-weight: 600;
       font-size: 14px;
       cursor: pointer;
@@ -281,11 +281,17 @@
     .submit-mail-btn:hover {
       background: #aecbfa;
     }
-    .redirect-note {
+    .redirect-box {
       display: none;
+      margin-top: 8px;
+    }
+    .redirect-box.visible {
+      display: block;
+    }
+    .redirect-note {
       font-size: 13px;
       color: #81c995;
-      margin-top: 8px;
+      margin-bottom: 12px;
     }
   </style>
 
@@ -379,8 +385,14 @@
         <span data-value="5">&#9733;</span>
       </div>
 
-      <div class="redirect-note" id="redirect-note">
-        Thank you! Redirecting you to Google Reviews...
+      <!-- Shown for 4 or 5 stars -->
+      <div class="redirect-box" id="redirect-box">
+        <div class="redirect-note" id="redirect-note">
+          Thank you! Click below to post your review on Google:
+        </div>
+        <button type="button" class="submit-mail-btn" id="continue-google-btn">
+          Post 5-Star Review on Google &rarr;
+        </button>
       </div>
 
       <!-- Shown for 1, 2, or 3 stars -->
@@ -401,12 +413,12 @@
   // ==========================================
   // 1. CONFIGURATION
   // ==========================================
- const BUSINESS_EMAIL = "gtecnalanchira@gmail.com"; // Update to your exact inbox email
+  const BUSINESS_EMAIL = "gtecnalanchira@gmail.com";
   const GOOGLE_REVIEW_URL = "https://search.google.com/local/writereview?placeid=ChIJuxkD7lq5BTsR_OLtXV6b6kc";
   const GOOGLE_ALL_REVIEWS_URL = "https://search.google.com/local/reviews?placeid=ChIJuxkD7lq5BTsR_OLtXV6b6kc";
   const TIMEZONE = "Asia/Kolkata";
 
-  // Set Google Review links on buttons/anchors
+  // Set Google Review links on anchors
   document.getElementById("all-reviews-link-top").href = GOOGLE_ALL_REVIEWS_URL;
   document.getElementById("all-reviews-link-bottom").href = GOOGLE_ALL_REVIEWS_URL;
 
@@ -482,22 +494,51 @@
   const closeBtn = document.getElementById("close-review-modal");
   const stars = document.querySelectorAll("#star-picker span");
   const lowRatingForm = document.getElementById("low-rating-form");
+  const redirectBox = document.getElementById("redirect-box");
   const redirectNote = document.getElementById("redirect-note");
+  const continueGoogleBtn = document.getElementById("continue-google-btn");
   let selectedRating = 0;
 
   function openModal() {
     selectedRating = 0;
     stars.forEach(s => s.classList.remove("selected", "hovered"));
     lowRatingForm.classList.remove("visible");
-    redirectNote.style.display = "none";
+    redirectBox.classList.remove("visible");
     modal.classList.add("active");
   }
 
+  function setRating(val, shouldAutoRedirect = false) {
+    selectedRating = val;
+    stars.forEach(s => s.classList.toggle("selected", Number(s.dataset.value) <= selectedRating));
+
+    if (selectedRating >= 4) {
+      lowRatingForm.classList.remove("visible");
+      redirectBox.classList.add("visible");
+      continueGoogleBtn.textContent = `Post ${selectedRating}-Star Review on Google →`;
+      if (shouldAutoRedirect) {
+        redirectNote.textContent = "Thank you! Redirecting you to Google Reviews...";
+        setTimeout(() => {
+          window.open(GOOGLE_REVIEW_URL, "_blank", "noopener,noreferrer");
+          modal.classList.remove("active");
+        }, 600);
+      } else {
+        redirectNote.textContent = `${selectedRating} Stars selected! Click below to post on Google:`;
+      }
+    } else {
+      redirectBox.classList.remove("visible");
+      lowRatingForm.classList.add("visible");
+    }
+  }
+
   openBtn.addEventListener("click", openModal);
-  photoBtn.addEventListener("click", () => window.open(GOOGLE_REVIEW_URL, "_blank"));
+  photoBtn.addEventListener("click", () => window.open(GOOGLE_REVIEW_URL, "_blank", "noopener,noreferrer"));
   suggestBtn.addEventListener("click", (e) => {
     e.preventDefault();
     openModal();
+  });
+  continueGoogleBtn.addEventListener("click", () => {
+    window.open(GOOGLE_REVIEW_URL, "_blank", "noopener,noreferrer");
+    modal.classList.remove("active");
   });
   closeBtn.addEventListener("click", () => modal.classList.remove("active"));
   modal.addEventListener("click", (e) => {
@@ -515,22 +556,8 @@
     });
 
     star.addEventListener("click", () => {
-      selectedRating = Number(star.dataset.value);
-      stars.forEach(s => s.classList.toggle("selected", Number(s.dataset.value) <= selectedRating));
-
-      if (selectedRating >= 4) {
-        // 4 or 5 stars -> Redirect directly to G-TEC Nalanchira Google Review popup
-        lowRatingForm.classList.remove("visible");
-        redirectNote.style.display = "block";
-        setTimeout(() => {
-          window.open(GOOGLE_REVIEW_URL, "_blank");
-          modal.classList.remove("active");
-        }, 600);
-      } else {
-        // 1, 2, or 3 stars -> Show internal mail feedback form
-        redirectNote.style.display = "none";
-        lowRatingForm.classList.add("visible");
-      }
+      const val = Number(star.dataset.value);
+      setRating(val, val >= 4);
     });
   });
 
@@ -544,5 +571,13 @@
     window.location.href = `mailto:${BUSINESS_EMAIL}?subject=${subject}&body=${body}`;
     modal.classList.remove("active");
   });
+
+  // Auto-open modal with 5 stars enabled when ?review=5 or ?rating=5 is in the URL
+  const urlParams = new URLSearchParams(window.location.search);
+  const preset = Number(urlParams.get("review") || urlParams.get("rating"));
+  if (preset >= 1 && preset <= 5) {
+    openModal();
+    setRating(preset, false);
+  }
 })();
 </script>
