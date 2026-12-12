@@ -1,0 +1,18 @@
+// Auto-open modal with 5 stars already selected via ?review=5
+  const urlParams = new URLSearchParams(window.location.search);
+  if (urlParams.get("review") === "5") {
+    openModal();
+    selectedRating = 5;
+    stars.forEach(s => s.classList.add("selected"));
+    redirectNote.textContent = "5 Stars selected! Click below to post on Google:";
+    redirectNote.style.display = "block";
+    
+    // Add a direct button inside the modal to launch Google Review
+    const goBtn = document.createElement("button");
+    goBtn.type = "button";
+    goBtn.className = "submit-mail-btn";
+    goBtn.style.marginTop = "12px";
+    goBtn.textContent = "Continue to Google Review →";
+    goBtn.onclick = () => window.open(GOOGLE_REVIEW_URL, "_blank");
+    redirectNote.after(goBtn);
+  }
